@@ -1,5 +1,7 @@
 #pragma once
 #include <JuceHeader.h>
+#include <array>
+#include <atomic>
 
 class EasyDrawAudioProcessor : public juce::AudioProcessor
 {
@@ -36,5 +38,12 @@ private:
     float lowState[2] { 0.0f, 0.0f };
     float highState[2] { 0.0f, 0.0f };
     double lfoPhase = 0.0, pitchPhase = 0.0;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> mixSmooth, amountSmooth, timeSmooth, pitchSmooth, feedbackSmooth;
+    std::array<std::atomic<float>, 128> waveformHistory {};
+    std::atomic<int> waveformWriteIndex { 0 };
+public:
+    float getWaveformSample (int index) const noexcept { return waveformHistory[(size_t) juce::jlimit (0, 127, index)].load (std::memory_order_relaxed); }
+    int getWaveformWriteIndex() const noexcept { return waveformWriteIndex.load (std::memory_order_relaxed); }
+private:
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EasyDrawAudioProcessor)
 };
