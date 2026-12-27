@@ -1,13 +1,14 @@
 #pragma once
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
-class EasyDrawAudioProcessorEditor : public juce::AudioProcessorEditor
+class EasyDrawAudioProcessorEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
     explicit EasyDrawAudioProcessorEditor(EasyDrawAudioProcessor&);
     ~EasyDrawAudioProcessorEditor() override = default;
     void paint(juce::Graphics&) override;
     void resized() override;
+    void timerCallback() override;
 private:
     EasyDrawAudioProcessor& processor;
     juce::ComboBox effectBox;
