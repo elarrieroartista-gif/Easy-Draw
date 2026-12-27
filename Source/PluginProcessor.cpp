@@ -54,7 +54,9 @@ void EasyDrawAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
         auto* r = reverseBuffer.getWritePointer(ch);
         for (int i = 0; i < n; ++i)
         {
-            const float dry = x[i], delayed = d[delayWrite];
+            const float dry = x[i];
+            const int readIndex = (delayWrite + delaySize - delaySamples) % delaySize;
+            const float delayed = d[readIndex];
             const int reverseIndex = (reverseWrite + reverseBuffer.getNumSamples()
                 - (stutterCounter % reverseBuffer.getNumSamples())) % reverseBuffer.getNumSamples();
             const float reversed = r[reverseIndex];
@@ -68,7 +70,17 @@ void EasyDrawAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
                 case 3: y = std::tanh(dry * (1.0f + amount * 8.0f)) / std::tanh(1.0f + amount * 8.0f);
                         y *= 1.0f - 0.025f * amount * std::sin(2.0f * juce::MathConstants<float>::pi * 4.2f * (float)stutterCounter / (float)currentSampleRate); d[delayWrite] = dry; break;
                 case 4: y = std::tanh(dry * (2.0f + amount * 18.0f)) * pitchGain; d[delayWrite] = dry; break;
-                case 5: y = dry + delayed * amount * 0.65f; d[delayWrite] = dry; break;
+                case 5:
+                    {
+                        const float lfo = 0.5f + 0.5f * std::sin(2.0f * juce::MathConstants<float>::pi
+                            * 0.23f * (float) stutterCounter / (float) currentSampleRate);
+                        const int doublerDelay = juce::jlimit(1, delaySize - 1,
+                            (int) ((0.012f + 0.018f * lfo) * (float) currentSampleRate));
+                        const int doublerRead = (delayWrite + delaySize - doublerDelay) % delaySize;
+                        y = dry + d[doublerRead] * amount * 0.65f;
+                        d[delayWrite] = dry;
+                        break;
+                    }
                 case 6: lowState[ch] += phoneAlpha * (dry - lowState[ch]); y = std::tanh((dry - lowState[ch]) * 2.2f * (1.0f + amount * 2.0f)); d[delayWrite] = dry; break;
                 case 7: y = dry + delayed * amount; d[delayWrite] = dry + delayed * feedback; break;
                 default: d[delayWrite] = dry; break;
