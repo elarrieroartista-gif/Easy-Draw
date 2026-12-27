@@ -21,6 +21,8 @@ JUCE 8.0.6 is fetched by CMake from the official JUCE repository.
 
 ## Development status — prototype
 
-This repository is an in-progress prototype, **not yet a validated release**. The delay tap and modulated short-delay Doubler path have been corrected in the latest development commit. Several algorithms still need proper implementation and listening tests: Reverse is not yet a correct captured-buffer reverse, Stutter is currently a gating approximation rather than true retriggered looping, Pitch is not a pitch-shifter, and the waveform graphic is decorative rather than an input waveform display. Do not treat this build as production-ready.
+This repository is an in-progress prototype, **not yet a validated release**. The latest development code includes a captured-audio segment buffer for Reverse (playing the preceding captured segment backwards) and Stutter (repeating the preceding captured segment). The delay tap and modulated short-delay Doubler path are also implemented.
 
-Before release, validate the build in GitHub Actions, install the resulting VST3 in FL Studio, and test at common sample rates and buffer sizes.
+Important limitations remain: Pitch is not a pitch-shifter (in Demon it currently changes output gain); Tape, Phone and Demon are simplified effect approximations; Throw and Delay currently share the same delay algorithm; and the waveform graphic is decorative rather than a live input waveform display. The audio code has not yet been compiled or listening-tested, so behavior and build success are not guaranteed.
+
+Before release, validate the build in GitHub Actions, install the resulting VST3 in FL Studio, and test at common sample rates and buffer sizes. Do not treat this build as production-ready.
