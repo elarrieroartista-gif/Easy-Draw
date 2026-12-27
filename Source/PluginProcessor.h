@@ -32,5 +32,7 @@ private:
     int delayWrite = 0, reverseWrite = 0, stutterCounter = 0;
     int segmentPosition = 0, activeSegmentLength = 64, segmentStartWrite = 0;
     float lowState[2] { 0.0f, 0.0f };
+    float highState[2] { 0.0f, 0.0f };
+    double lfoPhase = 0.0;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (EasyDrawAudioProcessor)
 };
