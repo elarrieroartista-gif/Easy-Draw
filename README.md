@@ -4,6 +4,8 @@ JUCE-based VST3 / Standalone audio-effect project for Windows.
 
 ## Build on Windows 11
 
+The Windows GitHub Actions workflow builds the VST3 on pushes to `development` or `main` and uploads a ZIP artifact when Actions is enabled for the repository.
+
 1. Install Visual Studio 2022 with **Desktop development with C++** and CMake.
 2. Open a Developer PowerShell in this folder.
 3. Configure: `cmake -S . -B build -A x64`
