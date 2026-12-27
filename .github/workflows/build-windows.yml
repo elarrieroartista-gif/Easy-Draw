@@ -1,0 +1,29 @@
+name: Build EASY DRAW (Windows)
+
+on:
+  push:
+    branches: [main, development]
+  workflow_dispatch:
+
+jobs:
+  build-vst3:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -A x64
+      - name: Build VST3
+        run: cmake --build build --config Release --target EasyDraw_VST3
+      - name: Package VST3
+        shell: pwsh
+        run: |
+          $plugin = "build/EasyDraw_artefacts/Release/VST3/EASY DRAW.vst3"
+          if (!(Test-Path $plugin)) { throw "VST3 bundle not found at $plugin" }
+          Compress-Archive -Path $plugin -DestinationPath "EASY-DRAW-Windows-VST3.zip" -Force
+      - name: Upload VST3 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EASY-DRAW-Windows-VST3
+          path: EASY-DRAW-Windows-VST3.zip
+          if-no-files-found: error
