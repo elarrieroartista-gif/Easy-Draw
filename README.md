@@ -19,12 +19,16 @@ JUCE 8.0.6 is fetched by CMake from the official JUCE repository.
 - Effect selector: Throw, Reverse, Stutter, Tape, Demon, Doubler, Phone, Delay.
 - Global Mix, Amount, Time, Pitch and Feedback controls.
 - Parameter state is saved/restored by the host.
-- A GitHub Actions workflow is provided at `.github/workflows/build-windows.yml` to build a Windows VST3 artifact.
+- Reverse and Stutter use completed audio segments and update segment lengths at boundaries.
+- Pitch uses a dual-tap, crossfaded delay-line pitch-shifting stage with a range of -12 to +12 semitones.
+- A GitHub Actions workflow builds and packages the Windows VST3.
 
-## Development status — prototype
+## Current validation status
 
-This repository is an in-progress prototype, **not yet a validated release**. The latest development code includes a captured-audio segment buffer for Reverse (playing the preceding captured segment backwards) and Stutter (repeating the preceding captured segment). The delay tap and modulated short-delay Doubler path are also implemented.
+The project has successfully compiled and packaged on GitHub Actions for Windows. The DSP paths are implemented as distinct algorithms, including delay/feedback, reverse playback, segment repetition, saturation, modulated doubling, telephone band limiting and a global pitch-shift stage.
 
-Important limitations remain: Pitch is not a pitch-shifter (in Demon it currently changes output gain); Tape, Phone and Demon are simplified effect approximations; Throw and Delay currently share the same delay algorithm; and the waveform graphic is decorative rather than a live input waveform display. The audio code has not yet been compiled or listening-tested, so behavior and build success are not guaranteed.
+A successful compile does **not** certify sound quality or compatibility with every host. The plugin still requires listening tests in FL Studio at common sample rates and buffer sizes. In particular, verify pitch-shift artifacts, reverse/stutter timing, feedback stability, stereo behavior and automation while playback is running. The waveform artwork is still decorative and is not a live input display.
 
-Before release, validate the build in GitHub Actions, install the resulting VST3 in FL Studio, and test at common sample rates and buffer sizes. Do not treat this build as production-ready.
+## Installation
+
+Copy the extracted `EASY DRAW.vst3` bundle to `C:\\Program Files\\Common Files\\VST3`, then rescan plugins in FL Studio.
