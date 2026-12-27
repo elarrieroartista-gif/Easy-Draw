@@ -17,17 +17,19 @@ JUCE 8.0.6 is fetched by CMake from the official JUCE repository.
 ## Included controls and effects
 
 - Effect selector: Throw, Reverse, Stutter, Tape, Demon, Doubler, Phone, Delay.
-- Global Mix, Amount, Time, Pitch and Feedback controls.
+- Global Mix, Amount, Time, Pitch and Feedback controls, with short parameter ramps to reduce zipper noise and clicks.
 - Parameter state is saved/restored by the host.
 - Reverse and Stutter use completed audio segments and update segment lengths at boundaries.
 - Pitch uses a dual-tap, crossfaded delay-line pitch-shifting stage with a range of -12 to +12 semitones.
+- A live input-level history display in the editor, fed by lock-free atomic metering.
+- The host-reported effect tail is set to cover long feedback echoes.
 - A GitHub Actions workflow builds and packages the Windows VST3.
 
 ## Current validation status
 
 The project has successfully compiled and packaged on GitHub Actions for Windows. The DSP paths are implemented as distinct algorithms, including delay/feedback, reverse playback, segment repetition, saturation, modulated doubling, telephone band limiting and a global pitch-shift stage.
 
-A successful compile does **not** certify sound quality or compatibility with every host. The plugin still requires listening tests in FL Studio at common sample rates and buffer sizes. In particular, verify pitch-shift artifacts, reverse/stutter timing, feedback stability, stereo behavior and automation while playback is running. The waveform artwork is still decorative and is not a live input display.
+A successful compile does **not** certify sound quality or compatibility with every host. The plugin still requires listening tests in FL Studio at common sample rates and buffer sizes. In particular, verify pitch-shift artifacts, reverse/stutter timing, feedback stability, stereo behavior and automation while playback is running. The editor's display is a live input-level history meter, not a sample-accurate waveform editor.
 
 ## Installation
 
