@@ -42,6 +42,18 @@ void EasyDrawAudioProcessor::prepareToPlay (double sr, int block)
     lowState[0] = lowState[1] = 0.0f;
     highState[0] = highState[1] = 0.0f;
     lfoPhase = pitchPhase = 0.0;
+    mixSmooth.reset (currentSampleRate, 0.025);
+    amountSmooth.reset (currentSampleRate, 0.035);
+    timeSmooth.reset (currentSampleRate, 0.050);
+    pitchSmooth.reset (currentSampleRate, 0.060);
+    feedbackSmooth.reset (currentSampleRate, 0.035);
+    mixSmooth.setCurrentAndTargetValue (parameters.getRawParameterValue ("mix")->load());
+    amountSmooth.setCurrentAndTargetValue (parameters.getRawParameterValue ("amount")->load());
+    timeSmooth.setCurrentAndTargetValue (parameters.getRawParameterValue ("time")->load());
+    pitchSmooth.setCurrentAndTargetValue (parameters.getRawParameterValue ("pitch")->load());
+    feedbackSmooth.setCurrentAndTargetValue (parameters.getRawParameterValue ("feedback")->load());
+    for (auto& sample : waveformHistory) sample.store (0.0f, std::memory_order_relaxed);
+    waveformWriteIndex.store (0, std::memory_order_relaxed);
 }
 
 void EasyDrawAudioProcessor::releaseResources() {}
@@ -56,38 +68,20 @@ void EasyDrawAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
         return;
 
     const int effect = juce::jlimit (0, 7, (int) parameters.getRawParameterValue ("effect")->load());
-    const float mix = juce::jlimit (0.0f, 1.0f, parameters.getRawParameterValue ("mix")->load());
-    const float amount = juce::jlimit (0.0f, 1.0f, parameters.getRawParameterValue ("amount")->load());
-    const float time = juce::jlimit (0.02f, 1.0f, parameters.getRawParameterValue ("time")->load());
-    const float pitch = juce::jlimit (-12.0f, 12.0f, parameters.getRawParameterValue ("pitch")->load());
-    const float feedback = juce::jlimit (0.0f, 0.9f, parameters.getRawParameterValue ("feedback")->load());
+    mixSmooth.setTargetValue (juce::jlimit (0.0f, 1.0f, parameters.getRawParameterValue ("mix")->load()));
+    amountSmooth.setTargetValue (juce::jlimit (0.0f, 1.0f, parameters.getRawParameterValue ("amount")->load()));
+    timeSmooth.setTargetValue (juce::jlimit (0.02f, 1.0f, parameters.getRawParameterValue ("time")->load()));
+    pitchSmooth.setTargetValue (juce::jlimit (-12.0f, 12.0f, parameters.getRawParameterValue ("pitch")->load()));
+    feedbackSmooth.setTargetValue (juce::jlimit (0.0f, 0.9f, parameters.getRawParameterValue ("feedback")->load()));
 
     const int delaySize = delayBuffer.getNumSamples();
     const int reverseSize = reverseBuffer.getNumSamples();
     const int pitchSize = pitchBuffer.getNumSamples();
-    const int delaySamples = juce::jlimit (1, delaySize - 1, (int) (time * (float) currentSampleRate));
-    const int requestedSegmentLength = juce::jlimit (64, reverseSize / 2 - 1,
-        (int) (time * (float) currentSampleRate));
-
     const float twoPi = juce::MathConstants<float>::twoPi;
     const float sampleRate = (float) currentSampleRate;
-    const float phoneLowCutoff = 1800.0f + amount * 1700.0f;
-    const float phoneHighCutoff = 140.0f + amount * 220.0f;
-    const float phoneLowAlpha = 1.0f - std::exp (-twoPi * phoneLowCutoff / sampleRate);
-    const float phoneHighAlpha = 1.0f - std::exp (-twoPi * phoneHighCutoff / sampleRate);
-    const float tapeDrive = 1.0f + amount * 12.0f;
-    const float demonDrive = 1.0f + amount * 28.0f;
-
-    // Two Hann-crossfaded delay taps provide real semitone transposition.
-    // The short delay sweep is kept continuous to avoid hard read-pointer resets.
-    const float pitchRatio = std::pow (2.0f, pitch / 12.0f);
-    const bool pitchEnabled = std::abs (pitch) > 0.025f;
     const float minPitchDelay = juce::jlimit (4.0f, (float) pitchSize - 8.0f, sampleRate * 0.01f);
-    const float maxPitchDelay = juce::jlimit (minPitchDelay + 8.0f, (float) pitchSize - 4.0f,
-                                               sampleRate * 0.30f);
+    const float maxPitchDelay = juce::jlimit (minPitchDelay + 8.0f, (float) pitchSize - 4.0f, sampleRate * 0.30f);
     const float pitchDelayRange = juce::jmax (8.0f, maxPitchDelay - minPitchDelay);
-    const float pitchPhaseIncrement = pitchEnabled
-        ? std::abs (pitchRatio - 1.0f) / pitchDelayRange : 0.0f;
 
     auto readInterpolated = [] (const float* data, int size, int writePosition, float delay) -> float
     {
@@ -102,8 +96,25 @@ void EasyDrawAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
         return data[indexA] + (data[indexB] - data[indexA]) * fraction;
     };
 
+    float blockPeak = 0.0f;
     for (int i = 0; i < numSamples; ++i)
     {
+        const float mix = mixSmooth.getNextValue();
+        const float amount = amountSmooth.getNextValue();
+        const float time = timeSmooth.getNextValue();
+        const float pitch = pitchSmooth.getNextValue();
+        const float feedback = feedbackSmooth.getNextValue();
+        const int delaySamples = juce::jlimit (1, delaySize - 1, (int) (time * sampleRate));
+        const int requestedSegmentLength = juce::jlimit (64, reverseSize / 2 - 1, (int) (time * sampleRate));
+        const float pitchRatio = std::pow (2.0f, pitch / 12.0f);
+        const bool pitchEnabled = std::abs (pitch) > 0.025f;
+        const float pitchPhaseIncrement = pitchEnabled ? std::abs (pitchRatio - 1.0f) / pitchDelayRange : 0.0f;
+        const float phoneLowCutoff = 1800.0f + amount * 1700.0f;
+        const float phoneHighCutoff = 140.0f + amount * 220.0f;
+        const float phoneLowAlpha = 1.0f - std::exp (-twoPi * phoneLowCutoff / sampleRate);
+        const float phoneHighAlpha = 1.0f - std::exp (-twoPi * phoneHighCutoff / sampleRate);
+        const float tapeDrive = 1.0f + amount * 12.0f;
+        const float demonDrive = 1.0f + amount * 28.0f;
         if (segmentPosition == 0)
         {
             activeSegmentLength = requestedSegmentLength;
@@ -128,6 +139,7 @@ void EasyDrawAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
         for (int ch = 0; ch < channels; ++ch)
         {
             const float dry = buffer.getSample (ch, i);
+            blockPeak = juce::jmax (blockPeak, std::abs (dry));
             float* d = delayBuffer.getWritePointer (ch);
             float* r = reverseBuffer.getWritePointer (ch);
             float* p = pitchBuffer.getWritePointer (ch);
@@ -242,6 +254,10 @@ void EasyDrawAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juc
 
     for (int ch = channels; ch < buffer.getNumChannels(); ++ch)
         buffer.clear (ch, 0, numSamples);
+
+    const int historyIndex = waveformWriteIndex.load (std::memory_order_relaxed);
+    waveformHistory[(size_t) historyIndex].store (blockPeak, std::memory_order_relaxed);
+    waveformWriteIndex.store ((historyIndex + 1) & 127, std::memory_order_relaxed);
 }
 
 juce::AudioProcessorEditor* EasyDrawAudioProcessor::createEditor()
