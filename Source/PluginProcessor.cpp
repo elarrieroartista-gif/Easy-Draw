@@ -25,7 +25,8 @@ void EasyDrawAudioProcessor::prepareToPlay (double sr, int block)
     const int maxDelay = juce::jmax (block * 4, (int) (sr * 2.0));
     delayBuffer.setSize (2, maxDelay); delayBuffer.clear();
     reverseBuffer.setSize (2, juce::jmax (block * 8, (int) (sr * 2.0))); reverseBuffer.clear();
-    delayWrite = reverseWrite = stutterCounter = 0;\n    segmentPosition = 0; activeSegmentLength = 64; segmentStartWrite = 0;
+    delayWrite = reverseWrite = stutterCounter = 0;
+    segmentPosition = 0; activeSegmentLength = 64; segmentStartWrite = 0;
     lowState[0] = lowState[1] = 0.0f;
 }
 
