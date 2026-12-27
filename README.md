@@ -1,18 +1,26 @@
 # EASY DRAW
 
-JUCE-based VST3/Standalone audio effect plugin project.
+JUCE-based VST3 / Standalone audio-effect project for Windows.
 
-> Development build: the current effect algorithms are an initial prototype and have not yet been validated in FL Studio. See the build instructions and current limitations below.
+## Build on Windows 11
 
-## Build (Windows 11)
+1. Install Visual Studio 2022 with **Desktop development with C++** and CMake.
+2. Open a Developer PowerShell in this folder.
+3. Configure: `cmake -S . -B build -A x64`
+4. Compile: `cmake --build build --config Release --target EasyDraw_VST3`
+5. The VST3 bundle should be in `build/EasyDraw_artefacts/Release/VST3/`.
 
-1. Install Visual Studio 2022 with the Desktop development with C++ workload and CMake.
-2. Configure: `cmake -S . -B build -A x64`
-3. Build: `cmake --build build --config Release`
-4. The VST3 bundle is generated under `build/EasyDraw_artefacts/Release/VST3/`.
+JUCE 8.0.6 is fetched by CMake from the official JUCE repository.
 
-JUCE 8.0.6 is fetched by CMake from its official Git repository.
+## Included controls and effects
 
-## Current prototype effects
+- Effect selector: Throw, Reverse, Stutter, Tape, Demon, Doubler, Phone, Delay.
+- Global Mix, Amount, Time, Pitch and Feedback controls.
+- Parameter state is saved/restored by the host.
+- A GitHub Actions workflow is provided at `.github/workflows/build-windows.yml` to build a Windows VST3 artifact.
 
-Throw, Reverse, Stutter, Tape, Demon, Doubler, Phone and Delay. The algorithms and interface are under active development; this is source code, not a tested production release.
+## Development status — prototype
+
+This repository is an in-progress prototype, **not yet a validated release**. The delay tap and modulated short-delay Doubler path have been corrected in the latest development commit. Several algorithms still need proper implementation and listening tests: Reverse is not yet a correct captured-buffer reverse, Stutter is currently a gating approximation rather than true retriggered looping, Pitch is not a pitch-shifter, and the waveform graphic is decorative rather than an input waveform display. Do not treat this build as production-ready.
+
+Before release, validate the build in GitHub Actions, install the resulting VST3 in FL Studio, and test at common sample rates and buffer sizes.
